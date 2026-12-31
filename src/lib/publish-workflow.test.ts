@@ -6,7 +6,6 @@ import { describe, expect, it } from 'vitest'
 import { process_runner } from './process/runner.js'
 
 const WORKFLOW = '.github/workflows/publish.yml'
-const GITHUB_JOB = 'publish-github'
 const NPM_JOB = 'publish-npm'
 const GITHUB_REGISTRY = 'https://npm.pkg.github.com'
 const NPM_REGISTRY = 'https://registry.npmjs.org'
@@ -29,20 +28,17 @@ function job(name: string): string {
 	return read_jobs().get(name) ?? ''
 }
 
-function prepare_publish_fixture(directory: string, name: string): void {
+function prepare_publish_fixture(directory: string): void {
 	const repository = path.join(directory, 'repository')
-	const registry = /registry-url: '(?<registry>[^']+)'/u.exec(job(name))?.groups?.['registry']
 
 	mkdirSync(repository)
 	writeFileSync(
 		path.join(repository, 'package.json'),
 		JSON.stringify({ name: '@joshuafolkken/publish-fixture', version: '1.0.0' }),
 	)
-	expect(registry).toBeDefined()
-	// The repository maps the scope to the other registry, so each job has a config to override.
-	const conflicting = registry === NPM_REGISTRY ? GITHUB_REGISTRY : NPM_REGISTRY
-
-	writeFileSync(path.join(repository, '.npmrc'), `@joshuafolkken:registry=${conflicting}\n`)
+	expect(job(NPM_JOB)).toContain(`registry-url: '${NPM_REGISTRY}'`)
+	// The repository maps the scope to another registry, so the job has a config to override.
+	writeFileSync(path.join(repository, '.npmrc'), `@joshuafolkken:registry=${GITHUB_REGISTRY}\n`)
 	expect(
 		process_runner.run_command(
 			'npm',
@@ -50,11 +46,11 @@ function prepare_publish_fixture(directory: string, name: string): void {
 			repository,
 		).status,
 	).toBe(0)
-	writeFileSync(path.join(directory, '.npmrc'), `@joshuafolkken:registry=${registry}\n`)
+	writeFileSync(path.join(directory, '.npmrc'), `@joshuafolkken:registry=${NPM_REGISTRY}\n`)
 }
 
-function dry_run_publish(name: string, directory: string): ReturnType<typeof spawnSync> {
-	const command = /^ {8}run: (?<command>cd .*npm publish .+)$/mu.exec(job(name))?.groups?.[
+function dry_run_publish(directory: string): ReturnType<typeof spawnSync> {
+	const command = /^ {8}run: (?<command>cd .*npm publish .+)$/mu.exec(job(NPM_JOB))?.groups?.[
 		'command'
 	]
 
@@ -74,26 +70,22 @@ function dry_run_publish(name: string, directory: string): ReturnType<typeof spa
 	})
 }
 
-// #226: the same release is published to GitHub Packages (existing consumers) and public npm (new
-// consumers, no auth). Each registry is its own job so one failing never skips the other.
+// Releases go to public npm only; GitHub Packages receives no new versions (kit#7492).
 describe('publish workflow', () => {
-	it('packs once before publishing the same artifact to both registries', () => {
+	it('packs once, without publish credentials, before publishing', () => {
 		expect(job('pack')).toContain('pnpm pack --out "$RUNNER_TEMP/$TARBALL"')
 		expect(job('pack')).toContain(ARTIFACT_NAME)
 		expect(job('pack')).not.toMatch(/(?:packages|id-token): write/u)
 	})
 
-	it.each([GITHUB_JOB, NPM_JOB])(
-		'runs %s after packing, independently of the other registry',
-		(name) => {
-			expect(job(name)).toMatch(/^ {4}needs: pack$/mu)
-			expect(job(name)).toContain(ARTIFACT_NAME)
-			expect(job(name)).toContain('TARBALL: ${{ needs.pack.outputs.tarball }}')
-			expect(job(name)).not.toMatch(/(?:pnpm install|pnpm pack|pnpm run)/u)
-		},
-	)
+	it('publishes the packed artifact without rebuilding it', () => {
+		expect(job(NPM_JOB)).toMatch(/^ {4}needs: pack$/mu)
+		expect(job(NPM_JOB)).toContain(ARTIFACT_NAME)
+		expect(job(NPM_JOB)).toContain('TARBALL: ${{ needs.pack.outputs.tarball }}')
+		expect(job(NPM_JOB)).not.toMatch(/(?:pnpm install|pnpm pack|pnpm run)/u)
+	})
 
-	it.each(['pack', GITHUB_JOB, NPM_JOB])(
+	it.each(['pack', NPM_JOB])(
 		'runs %s only on a release tag without overriding its checkout',
 		(name) => {
 			expect(job(name)).toContain("if: startsWith(github.ref, 'refs/tags/v')")
@@ -103,13 +95,11 @@ describe('publish workflow', () => {
 })
 
 describe('publish permissions', () => {
-	it('publishes to GitHub Packages with the package write permission', () => {
-		const body = job(GITHUB_JOB)
+	it('neither publishes to GitHub Packages nor holds its write permission', () => {
+		const source = readFileSync(WORKFLOW, 'utf8')
 
-		expect(body).toContain('packages: write')
-		expect(body).toContain(
-			`npm publish "$TARBALL" --tag "$PUBLISH_TAG" --registry ${GITHUB_REGISTRY}`,
-		)
+		expect(source).not.toContain(GITHUB_REGISTRY)
+		expect(source).not.toContain('packages: write')
 	})
 
 	it('publishes to npm with OIDC and without any user config scope mapping', () => {
@@ -127,22 +117,19 @@ describe('publish permissions', () => {
 })
 
 describe('publish registry resolution', () => {
-	it.each([
-		[GITHUB_JOB, GITHUB_REGISTRY],
-		[NPM_JOB, NPM_REGISTRY],
-	])(
-		'routes %s to its registry despite conflicting scope configuration',
-		(name, registry) => {
+	it(
+		'routes publish-npm to its registry despite conflicting scope configuration',
+		() => {
 			const directory = mkdtempSync(path.join(tmpdir(), 'app-kit-publish-'))
 
 			try {
-				prepare_publish_fixture(directory, name)
-				const result = dry_run_publish(name, directory)
+				prepare_publish_fixture(directory)
+				const result = dry_run_publish(directory)
 
 				expect(result.error).toBeUndefined()
 				expect(result.status).toBe(0)
 				expect(`${String(result.stdout)}${String(result.stderr)}`).toContain(
-					`Publishing to ${registry}`,
+					`Publishing to ${NPM_REGISTRY}`,
 				)
 			} finally {
 				rmSync(directory, { recursive: true, force: true })

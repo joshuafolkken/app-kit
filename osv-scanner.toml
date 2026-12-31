@@ -9,9 +9,9 @@ app-kit#307 で承認済み。deepmerge は vite-plugin-svelte がビルド設�
 
 [[IgnoredVulns]]
 id = "GHSA-27mw-82g8-phjj"
-ignoreUntil = 2026-12-12
+ignoreUntil = 2027-01-31
 reason = """
-app-kit#307 で承認済み。修正版は SvelteKit 3.0.0 で、移行は app-kit#247 で扱う。
+app-kit#307 で承認済み、期限は app-kit#320 で延長。修正版は SvelteKit 3.0.0 で、移行は app-kit#247 で扱う。
 未信頼の cache-control を setHeaders に渡して prerender すると XSS が成立する。
 現在の app-kit はこの処理を使用しない。導入時は固定の信頼済みキャッシュ方針だけを使用する。
 2 系修正版公開時、該当処理の導入時、3 系移行時、または期限までに再確認する。
@@ -19,10 +19,30 @@ app-kit#307 で承認済み。修正版は SvelteKit 3.0.0 で、移行は app-k
 
 [[IgnoredVulns]]
 id = "GHSA-pfhg-q3qv-9q6r"
-ignoreUntil = 2026-12-12
+ignoreUntil = 2027-01-31
 reason = """
-app-kit#307 で承認済み。修正版は SvelteKit 3.0.0 で、移行は app-kit#247 で扱う。
+app-kit#307 で承認済み、期限は app-kit#320 で延長。修正版は SvelteKit 3.0.0 で、移行は app-kit#247 で扱う。
 // で始まるパスを受け入れるルートで use:enhance を使用すると外部サイトへのリダイレクトが成立する。
 現在の app-kit は enhanced form actions を使用しない。導入時は // で始まるパスをルート解決前に拒否する。
 2 系修正版公開時、該当処理の導入時、3 系移行時、または期限までに再確認する。
+"""
+
+[[IgnoredVulns]]
+id = "GHSA-3r8g-jcqq-3p5j"
+ignoreUntil = 2027-01-31
+reason = """
+app-kit#320 で承認済み。修正版は SvelteKit 3.1.1 で、移行は app-kit#247 で扱う。
+実験的な remote functions の form でフォームデータを解析すると DoS が成立する。
+現在の app-kit は remote functions を有効にしていない。
+remote functions の導入時、2 系修正版公開時、3 系移行時、または期限までに再確認する。
+"""
+
+[[IgnoredVulns]]
+id = "GHSA-6cf5-gc4q-fm3x"
+ignoreUntil = 2027-01-31
+reason = """
+app-kit#320 で承認済み。修正版は SvelteKit 3.1.1 で、移行は app-kit#247 で扱う。
+export していない query.batch 関数どうしがバッチを共有し、引数が取り違えられる。
+現在の app-kit は remote functions を有効にしていない。
+remote functions の導入時、2 系修正版公開時、3 系移行時、または期限までに再確認する。
 """

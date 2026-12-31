@@ -73,5 +73,6 @@
 		"coverage": true,
 		"build": true,
 		"dist": true
-	}
+	},
+	"terminal.integrated.minimumContrastRatio": 1
 }

@@ -100,8 +100,8 @@ function is_process_id(value: number): boolean {
 function parse_ids(output: string): ReadonlyArray<number> {
 	return output
 		.split('\n')
-		.map((line: string) => to_number(line))
-		.filter((value: number) => is_process_id(value))
+		.map((line) => to_number(line))
+		.filter((value) => is_process_id(value))
 }
 
 function to_ps_selector(pid: number): ReadonlyArray<string> {
@@ -109,7 +109,7 @@ function to_ps_selector(pid: number): ReadonlyArray<string> {
 }
 
 function read_group_ids(pids: ReadonlyArray<number>, read: CommandReader): ReadonlyArray<number> {
-	const selectors = pids.flatMap((pid: number) => to_ps_selector(pid))
+	const selectors = pids.flatMap((pid) => to_ps_selector(pid))
 	const output = read('ps', ['-o', 'pgid=', ...selectors])
 	if (output === undefined) return []
 

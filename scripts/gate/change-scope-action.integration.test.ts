@@ -31,7 +31,6 @@ function git(root: string, args: Array<string>): string {
 
 function repository(): string {
 	// Distributed tests cannot import kit's unpublished tools/test helper; cleanup is registered below.
-
 	const root = mkdtempSync(path.join(tmpdir(), 'change-scope-action-'))
 
 	onTestFinished(() => rmSync(root, { recursive: true, force: true }))
@@ -50,6 +49,7 @@ function run(root: string, base: string): string {
 	return execFileSync(process.execPath, [SCRIPT], {
 		cwd: root,
 		encoding: 'utf8',
+		stdio: ['ignore', 'pipe', 'pipe'],
 		env: { ...ENVIRONMENT, CHANGE_BASE: base, CHANGE_HEAD: 'HEAD', GITHUB_OUTPUT: output },
 	})
 }
@@ -68,7 +68,7 @@ it('classifies Git history and writes the action output for a version-only bump'
 it('fails instead of skipping checks when the base revision cannot be read', () => {
 	const root = repository()
 
-	expect(() => run(root, 'missing-revision')).toThrow()
+	expect(() => run(root, 'missing-revision')).toThrow(/bad revision 'missing-revision'/u)
 })
 
 it.each([

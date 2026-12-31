@@ -39,6 +39,9 @@ overrides:
   '@tailwindcss/typography>postcss-selector-parser': ^7.1.6
   # GHSA-wq5f-xc86-pv6w: miniflare (via wrangler) pins sharp 0.35.4.
   'miniflare>sharp': ^0.35.5
+  # GHSA-25qv-j4h4-x525, GHSA-8862-65x6-997w, GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr:
+  # miniflare (via wrangler) pins ws 8.23.1 (#320).
+  'miniflare>ws': ^8.23.4
 
 patchedDependencies:
   '@sveltejs/adapter-cloudflare@7.2.10': patches/@sveltejs__adapter-cloudflare@7.2.10.patch

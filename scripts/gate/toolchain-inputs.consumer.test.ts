@@ -10,7 +10,6 @@ const CONFIG = 'tsconfig.json'
 
 function inputs(): string {
 	// Distributed tests cannot import kit's unpublished tools/test helper; cleanup is registered below.
-
 	const root = mkdtempSync(path.join(tmpdir(), 'consumer-toolchain-'))
 
 	onTestFinished(() => rmSync(root, { recursive: true, force: true }))

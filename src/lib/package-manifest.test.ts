@@ -20,6 +20,9 @@ interface Manifest {
 	dependencies?: Record<string, string>
 	peerDependencies?: Record<string, string>
 	files?: ReadonlyArray<string>
+	types?: string
+	svelte?: string
+	exports?: Record<string, unknown>
 }
 
 function load_manifest(): Manifest {
@@ -34,10 +37,9 @@ describe('package publish contract', () => {
 		expect(load_manifest().name).toBe(SCOPED_NAME)
 	})
 
-	// #226: the same tarball goes to public npm and GitHub Packages, each job naming its own
-	// registry. A manifest-level registry would override the npm job's `--registry` and send the
-	// public publish to GitHub Packages instead.
-	it('publishes with public access and leaves the registry to each publish job', () => {
+	// #226: the publish job names its own registry. A manifest-level registry would override the
+	// job's `--registry` and could send the public publish somewhere else.
+	it('publishes with public access and leaves the registry to the publish job', () => {
 		const { publishConfig: publish_config } = load_manifest()
 
 		expect(publish_config?.registry).toBeUndefined()
@@ -69,6 +71,35 @@ describe('published files cover the overlay sources', () => {
 			.filter((template) => !is_published_source(template, published))
 
 		expect(unpublished).toEqual([])
+	})
+})
+
+const INTERNAL_MODULES = [
+	'check',
+	'cloudflare',
+	'dast',
+	'lint-guards',
+	'process',
+	'shot',
+	'verify',
+] as const
+
+// @sveltejs/package 4 (#320) splits its output into dist/src (runtime) and dist/types
+// (declarations). A `files` exclusion naming only dist/<module> matches neither, and nothing else
+// fails when that happens: the internal modules are silently published.
+describe('internal modules stay out of the published output', () => {
+	it.each(INTERNAL_MODULES)('excludes %s from both dist/src and dist/types', (module_name) => {
+		expect(load_manifest().files).toContain(`!dist/*/${module_name}/**`)
+	})
+})
+
+// publint checks `exports` but not the legacy top-level `svelte` field, so a stale path there
+// survives a green build (#320).
+describe('legacy entry fields', () => {
+	it('name the same files as the root export', () => {
+		const { types, svelte, exports } = load_manifest()
+
+		expect(exports?.['.']).toEqual({ types, svelte })
 	})
 })
 
@@ -167,8 +198,8 @@ const TEMPLATE_MODULE_EXTENSIONS = ['.ts', ...PRESET_MODULE_EXTENSIONS]
 // runes (`$state`), which plain Node cannot execute at all, so a `default` condition there would
 // trade a precise "subpath is not exported" for a baffling "$state is not defined" at load time.
 const NODE_RESOLVABLE_SUBPATHS: ReadonlyArray<readonly [string, string]> = [
-	['./security', 'dist/security/index.js'],
-	['./security/e2e', 'dist/security/e2e.js'],
+	['./security', 'dist/src/security/index.js'],
+	['./security/e2e', 'dist/src/security/e2e.js'],
 ]
 
 function subpath_to_specifier(subpath: string): string {

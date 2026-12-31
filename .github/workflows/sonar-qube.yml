@@ -41,7 +41,10 @@ jobs:
       contents: read
       packages: read
     runs-on: ubuntu-latest
-    # The scan waits for SonarCloud's Quality Gate, so the limit leaves room for that wait.
+    # The scan waits for SonarCloud's Quality Gate, so the limit leaves room for that wait. Kept at 20
+    # after the test files left the analysis (joshuafolkken/kit#9506): the main push took 11 min 18 s
+    # before (longest 14 min that day), the post-merge run is recorded on the Issue, and a lower limit
+    # would cut a slow runner's scan short for little gain.
     timeout-minutes: 20
     # A consumer that does not use SonarCloud has no SONAR_TOKEN, and the scan would fail on
     # authentication and turn a required check red (joshuafolkken/kit#2815). `secrets` cannot be read
@@ -92,12 +95,14 @@ jobs:
           key: ${{ runner.os }}-sonar-${{ hashFiles('.github/workflows/sonar-qube.yml') }}
       - name: SonarQube Scan
         if: env.SONAR_TOKEN != ''
-        uses: SonarSource/sonarqube-scan-action@e805d875275f728fac1885b413934be6d7c63f65 # v8.4.1
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
         with:
           # Wait for the SonarCloud Quality Gate and fail this job when the gate is red. The gate
           # judges ratings and ratios, not counts, so it alone lets a few new code smells or a small
           # copied block through; the new-code check below is what fails on a single finding.
-          args: -Dsonar.qualitygate.wait=true ${{ steps.project-version.outputs.args }}
+          # sonar.ws.timeout raises the scanner's HTTP timeout: a long main-push analysis timed out
+          # on the report upload (POST api/ce/submit) after the analysis itself finished (#9499).
+          args: -Dsonar.qualitygate.wait=true -Dsonar.ws.timeout=300 ${{ steps.project-version.outputs.args }}
       # The new-code check reads the pull request's analysis from the SonarCloud API and fails this
       # job (a required PR check) when the pull request adds any new issue, of any type or severity,
       # or any new duplicated block (joshuafolkken/kit#3045). An issue resolved in SonarCloud as

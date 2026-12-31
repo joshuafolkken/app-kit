@@ -81,3 +81,5 @@ e2e/.auth/chrome-profile/
 .prettiercache
 .prettiercache.related
 .claude/settings.local.json
+.eslintcache.untyped
+.claude/worktrees/

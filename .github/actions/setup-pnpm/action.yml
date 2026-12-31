@@ -57,7 +57,7 @@ runs:
     # (joshuafolkken/kit#5315). Caching it in pnpm's store, rather than taking Node from setup-node's
     # tool cache, keeps setup-node the one place the default Node version is written.
     - name: Setup pnpm
-      uses: pnpm/setup@fa36a5ef7dcdefc3a7cb25655c122e00cf6e636e # v3.1.2
+      uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
       with:
         version: ${{ steps.pnpm-version.outputs.version }}
         runtime: ${{ inputs.runtime }}
@@ -77,8 +77,8 @@ runs:
       if: inputs.install == 'true'
       shell: bash
       env:
-        SAFE_CHAIN_INSTALLER_VERSION: 1.5.27
-        SAFE_CHAIN_INSTALLER_SHA256: 600ebddcb3aaf1fd53653a8d7985df44528722c0f5ee7eb9fff86f26a1a4e5a8
+        SAFE_CHAIN_INSTALLER_VERSION: 1.5.32
+        SAFE_CHAIN_INSTALLER_SHA256: 9da16bee83aa9210d96f6dd3f85e7580ff1315ac2445c74a0839b2b8fe56ba29
       run: |
         case "$RUNNER_OS-$RUNNER_ARCH" in
           Linux-X64) binary=safe-chain-linuxstatic-x64 ;;
@@ -161,9 +161,44 @@ runs:
         path: ${{ steps.safe-chain-pin.outputs.downloads }}
         key: ${{ steps.safe-chain-cache.outputs.cache-primary-key }}
 
+    # safe-chain gates a download's age by package name only, so a versioned
+    # `minimumReleaseAgeExclude` entry (`pkg@1.2.3`, which `josh adopt` writes for kit) never reached
+    # it and a fresh listed version was blocked (joshuafolkken/kit#9919). The frozen install fetches
+    # only the lockfile's versions, so a name is handed on only when every version of it in the
+    # lockfile is one the project listed: the exemption is then exactly the listed versions. Any
+    # other shape (a range, an unlisted extra version, no lockfile) hands on nothing and the gate
+    # stays shut. The result reaches the install step alone, not later steps of the job.
+    - name: Exempt listed fresh packages
+      id: age-exempt
+      if: inputs.install == 'true'
+      shell: bash
+      run: |
+        EXCLUDE_JSON=$(pnpm config get minimumReleaseAgeExclude --json 2>/dev/null || echo '[]')
+        export EXCLUDE_JSON
+        names=$(node - <<'EOF'
+        const fs = require("node:fs");
+        let list = [];
+        try { list = JSON.parse(process.env.EXCLUDE_JSON); } catch {}
+        const lock = fs.existsSync("pnpm-lock.yaml") ? fs.readFileSync("pnpm-lock.yaml", "utf8") : "";
+        const listed = new Map();
+        for (const entry of Array.isArray(list) ? list : []) {
+          const found = /^(@?[^@\s]+)@(\d[^\s|<>=^~*]*)$/.exec(String(entry));
+          if (found) listed.set(found[1], (listed.get(found[1]) ?? new Set()).add(found[2]));
+        }
+        const names = [...listed].filter(([name, versions]) => {
+          const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          const used = [...lock.matchAll(new RegExp(`^ {2,4}'?${escaped}@([^\\s(:']+)`, "gm"))].map((m) => m[1]);
+          return used.length > 0 && used.every((version) => versions.has(version));
+        }).map(([name]) => name);
+        console.log(names.join(","));
+        EOF
+        )
+        echo "names=$names" >> "$GITHUB_OUTPUT"
+
     - name: Install dependencies
       if: inputs.install == 'true'
       shell: bash
       env:
         NODE_AUTH_TOKEN: ${{ inputs.node-auth-token || env.NODE_AUTH_TOKEN }}
+        SAFE_CHAIN_NPM_MINIMUM_PACKAGE_AGE_EXCLUSIONS: ${{ steps.age-exempt.outputs.names }}
       run: pnpm install --frozen-lockfile --ignore-scripts

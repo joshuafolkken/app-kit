@@ -7,7 +7,7 @@
 					{
 						"type": "command",
 						"command": "if [ ! -f \"$( (unset GIT_DIR GIT_WORK_TREE; git rev-parse --show-toplevel 2>/dev/null) || git rev-parse --show-toplevel)/node_modules/@joshuafolkken/kit/package.json\" ]; then echo 'kit hooks inactive: run pnpm install, then reread CLAUDE.md' >&2; exit 0; fi; sh \"$( (unset GIT_DIR GIT_WORK_TREE; git rev-parse --show-toplevel 2>/dev/null) || git rev-parse --show-toplevel)/node_modules/@joshuafolkken/kit/scripts/hooks/run-hook.sh\" audit-provision --session-start",
-						"timeout": 90
+						"timeout": 10
 					}
 				]
 			},
@@ -17,6 +17,38 @@
 					{
 						"type": "command",
 						"command": "if [ ! -f \"$( (unset GIT_DIR GIT_WORK_TREE; git rev-parse --show-toplevel 2>/dev/null) || git rev-parse --show-toplevel)/node_modules/@joshuafolkken/kit/package.json\" ]; then echo 'kit hooks inactive: run pnpm install, then reread CLAUDE.md' >&2; exit 0; fi; sh \"$( (unset GIT_DIR GIT_WORK_TREE; git rev-parse --show-toplevel 2>/dev/null) || git rev-parse --show-toplevel)/node_modules/@joshuafolkken/kit/scripts/hooks/run-hook.sh\" audit-provision --session-model",
+						"timeout": 10
+					}
+				]
+			},
+			{
+				"matcher": "resume",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "if [ ! -f \"$( (unset GIT_DIR GIT_WORK_TREE; git rev-parse --show-toplevel 2>/dev/null) || git rev-parse --show-toplevel)/node_modules/@joshuafolkken/kit/package.json\" ]; then echo 'kit hooks inactive: run pnpm install, then reread CLAUDE.md' >&2; exit 0; fi; sh \"$( (unset GIT_DIR GIT_WORK_TREE; git rev-parse --show-toplevel 2>/dev/null) || git rev-parse --show-toplevel)/node_modules/@joshuafolkken/kit/scripts/hooks/run-hook.sh\" session-resume",
+						"timeout": 10
+					}
+				]
+			},
+			{
+				"matcher": "compact",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "if [ ! -f \"$( (unset GIT_DIR GIT_WORK_TREE; git rev-parse --show-toplevel 2>/dev/null) || git rev-parse --show-toplevel)/node_modules/@joshuafolkken/kit/package.json\" ]; then echo 'kit hooks inactive: run pnpm install, then reread CLAUDE.md' >&2; exit 0; fi; sh \"$( (unset GIT_DIR GIT_WORK_TREE; git rev-parse --show-toplevel 2>/dev/null) || git rev-parse --show-toplevel)/node_modules/@joshuafolkken/kit/scripts/hooks/run-hook.sh\" session-lang --compact",
+						"timeout": 10
+					}
+				]
+			}
+		],
+		"SubagentStart": [
+			{
+				"matcher": "",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "if [ ! -f \"$( (unset GIT_DIR GIT_WORK_TREE; git rev-parse --show-toplevel 2>/dev/null) || git rev-parse --show-toplevel)/node_modules/@joshuafolkken/kit/package.json\" ]; then echo 'kit hooks inactive: run pnpm install, then reread CLAUDE.md' >&2; exit 0; fi; sh \"$( (unset GIT_DIR GIT_WORK_TREE; git rev-parse --show-toplevel 2>/dev/null) || git rev-parse --show-toplevel)/node_modules/@joshuafolkken/kit/scripts/hooks/run-hook.sh\" audit-provision --subagent-start",
 						"timeout": 10
 					}
 				]
@@ -35,7 +67,7 @@
 		],
 		"PreToolUse": [
 			{
-				"matcher": "Bash|Edit|Read|Write|AskUserQuestion|Agent|Task|Glob|Grep|WebFetch|apply_patch|functions.apply_patch|exec_command|functions.exec_command|exec|functions.exec",
+				"matcher": "Bash|Edit|Read|Write|Agent|Task|Glob|Grep|WebFetch|TaskStop|apply_patch|functions.apply_patch|exec_command|functions.exec_command|exec|functions.exec",
 				"hooks": [
 					{
 						"type": "command",
@@ -64,6 +96,18 @@
 					{
 						"type": "command",
 						"command": "if [ ! -f \"$( (unset GIT_DIR GIT_WORK_TREE; git rev-parse --show-toplevel 2>/dev/null) || git rev-parse --show-toplevel)/node_modules/@joshuafolkken/kit/package.json\" ]; then echo 'kit hooks inactive: run pnpm install, then reread CLAUDE.md' >&2; exit 0; fi; sh \"$( (unset GIT_DIR GIT_WORK_TREE; git rev-parse --show-toplevel 2>/dev/null) || git rev-parse --show-toplevel)/node_modules/@joshuafolkken/kit/scripts/hooks/run-hook.sh\" stop-guard",
+						"timeout": 20
+					}
+				]
+			}
+		],
+		"SubagentStop": [
+			{
+				"matcher": "",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "if [ ! -f \"$( (unset GIT_DIR GIT_WORK_TREE; git rev-parse --show-toplevel 2>/dev/null) || git rev-parse --show-toplevel)/node_modules/@joshuafolkken/kit/package.json\" ]; then echo 'kit hooks inactive: run pnpm install, then reread CLAUDE.md' >&2; exit 0; fi; sh \"$( (unset GIT_DIR GIT_WORK_TREE; git rev-parse --show-toplevel 2>/dev/null) || git rev-parse --show-toplevel)/node_modules/@joshuafolkken/kit/scripts/hooks/run-hook.sh\" subagent-stop",
 						"timeout": 20
 					}
 				]

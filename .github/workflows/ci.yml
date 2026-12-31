@@ -134,8 +134,10 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: eslint-cache
         with:
+          # joshuafolkken/kit#10040: `josh gate`'s untyped eslint pass keeps a cache of its own.
           path: |
             .eslintcache
+            .eslintcache.untyped
           # joshuafolkken/kit#1347: the config inputs are `.js`, and the glob used to name `.ts` — which
           # in `eslint/` is only the test files. So a rule edit left the key unchanged while a test edit
           # busted it, the exact inverse of what invalidates a cache entry. The fingerprint in
@@ -187,6 +189,14 @@ jobs:
             *) echo 'is_basic=false' >> "$GITHUB_OUTPUT" ;;
           esac
 
+      # `full` is kit's Node profile, not a SvelteKit one: a Node project without `@sveltejs/kit` has
+      # no `svelte-kit` to sync, and one without a `build` script has nothing for `pnpm build` to run
+      # (joshuafolkken/kit#9498). Both are read from the manifest, so a SvelteKit app keeps its steps.
+      - name: Detect SvelteKit and build script
+        id: shape
+        run: |
+          node -e "const p=require('./package.json');const d={...p.dependencies,...p.devDependencies};console.log('has_sveltekit='+('@sveltejs/kit' in d));console.log('has_build='+Boolean(p.scripts&&p.scripts.build))" >> "$GITHUB_OUTPUT"
+
       - name: Run spell check
         if: steps.profile.outputs.is_basic != 'true'
         run: pnpm josh cspell:dot
@@ -196,8 +206,19 @@ jobs:
         run: pnpm prepare
 
       - name: Run type check
-        if: steps.profile.outputs.is_basic != 'true'
+        if: steps.profile.outputs.is_basic != 'true' && steps.shape.outputs.has_sveltekit == 'true'
         run: pnpm exec svelte-kit sync && pnpm exec svelte-check --tsconfig ./tsconfig.json --threshold error
+
+      # Without SvelteKit the type check is plain `tsc`, so a type error still fails the run; a
+      # project with no `tsconfig.json` has nothing to check.
+      - name: Run type check (TypeScript)
+        if: steps.profile.outputs.is_basic != 'true' && steps.shape.outputs.has_sveltekit != 'true'
+        run: |
+          if [ -f tsconfig.json ]; then
+            pnpm exec tsc --noEmit
+          else
+            echo 'No tsconfig.json — skipping the type check.'
+          fi
 
       - name: Run prettier check
         if: steps.profile.outputs.is_basic != 'true'
@@ -206,7 +227,7 @@ jobs:
       # Build before eslint so generated outputs exist for type-aware linting.
       # The same build output is reused by the size check below.
       - name: Build
-        if: steps.profile.outputs.is_basic != 'true'
+        if: steps.profile.outputs.is_basic != 'true' && steps.shape.outputs.has_build == 'true'
         run: pnpm build
 
       - name: Run eslint check
@@ -294,7 +315,7 @@ jobs:
           persist-credentials: false
 
       - name: Run security audit
-        uses: google/osv-scanner-action/osv-scanner-action@b1d267aea5211fa648d9d442fa64b90dbdcbdd36 # v2.7.0
+        uses: google/osv-scanner-action/osv-scanner-action@a2b667c3c1f146327c5e3ec33cc24173895ae77e # v2.8.0
         with:
           scan-args: --lockfile=pnpm-lock.yaml
 
