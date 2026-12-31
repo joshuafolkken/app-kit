@@ -10,7 +10,8 @@ const NPM_JOB = 'publish-npm'
 const GITHUB_REGISTRY = 'https://npm.pkg.github.com'
 const NPM_REGISTRY = 'https://registry.npmjs.org'
 const PUBLISH_TIMEOUT = 30_000
-const ARTIFACT_NAME = 'name: npm-package'
+// The whole line: `npm-package-contents` is a separate artifact that shares the prefix.
+const ARTIFACT_NAME_RE = /^ +name: npm-package$/mu
 // A job header is a two-space-indented key under `jobs:`; its body is every deeper-indented line.
 const JOB_RE = /^ {2}(?<name>[\w-]+):\n(?<body>(?:(?: {4}.*)?\n)+)/gmu
 
@@ -74,13 +75,13 @@ function dry_run_publish(directory: string): ReturnType<typeof spawnSync> {
 describe('publish workflow', () => {
 	it('packs once, without publish credentials, before publishing', () => {
 		expect(job('pack')).toContain('pnpm pack --out "$RUNNER_TEMP/$TARBALL"')
-		expect(job('pack')).toContain(ARTIFACT_NAME)
+		expect(job('pack')).toMatch(ARTIFACT_NAME_RE)
 		expect(job('pack')).not.toMatch(/(?:packages|id-token): write/u)
 	})
 
 	it('publishes the packed artifact without rebuilding it', () => {
 		expect(job(NPM_JOB)).toMatch(/^ {4}needs: pack$/mu)
-		expect(job(NPM_JOB)).toContain(ARTIFACT_NAME)
+		expect(job(NPM_JOB)).toMatch(ARTIFACT_NAME_RE)
 		expect(job(NPM_JOB)).toContain('TARBALL: ${{ needs.pack.outputs.tarball }}')
 		expect(job(NPM_JOB)).not.toMatch(/(?:pnpm install|pnpm pack|pnpm run)/u)
 	})
