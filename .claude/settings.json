@@ -55,6 +55,24 @@
 	"env": {
 		"BASH_MAX_OUTPUT_LENGTH": "8000"
 	},
+	"model": "opus",
+	"modelSettings": {
+		"claude-fable-5-2": {
+			"autoCompactWindow": 200000
+		},
+		"claude-opus-5-6": {
+			"autoCompactWindow": 200000
+		},
+		"claude-opus-5-5": {
+			"autoCompactWindow": 200000
+		},
+		"claude-sonnet-5-6": {
+			"autoCompactWindow": 200000
+		},
+		"claude-sonnet-5-5": {
+			"autoCompactWindow": 200000
+		}
+	},
 	"statusLine": {
 		"type": "command",
 		"command": "if [ ! -f \"$CLAUDE_PROJECT_DIR/node_modules/@joshuafolkken/kit/package.json\" ]; then echo 'kit hooks inactive: run pnpm install, then reread CLAUDE.md' >&2; exit 0; fi; node \"$CLAUDE_PROJECT_DIR/node_modules/@joshuafolkken/kit/dist/josh.js\" usage:tee"
@@ -67,7 +85,7 @@
 					{
 						"type": "command",
 						"command": "if [ ! -f \"$CLAUDE_PROJECT_DIR/node_modules/@joshuafolkken/kit/package.json\" ]; then echo 'kit hooks inactive: run pnpm install, then reread CLAUDE.md' >&2; exit 0; fi; sh \"$CLAUDE_PROJECT_DIR/node_modules/@joshuafolkken/kit/scripts/hooks/run-hook.sh\" audit-provision --session-start",
-						"timeout": 90
+						"timeout": 10
 					}
 				]
 			},
@@ -77,6 +95,38 @@
 					{
 						"type": "command",
 						"command": "if [ ! -f \"$CLAUDE_PROJECT_DIR/node_modules/@joshuafolkken/kit/package.json\" ]; then echo 'kit hooks inactive: run pnpm install, then reread CLAUDE.md' >&2; exit 0; fi; sh \"$CLAUDE_PROJECT_DIR/node_modules/@joshuafolkken/kit/scripts/hooks/run-hook.sh\" audit-provision --session-model",
+						"timeout": 10
+					}
+				]
+			},
+			{
+				"matcher": "resume",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "if [ ! -f \"$CLAUDE_PROJECT_DIR/node_modules/@joshuafolkken/kit/package.json\" ]; then echo 'kit hooks inactive: run pnpm install, then reread CLAUDE.md' >&2; exit 0; fi; sh \"$CLAUDE_PROJECT_DIR/node_modules/@joshuafolkken/kit/scripts/hooks/run-hook.sh\" session-resume",
+						"timeout": 10
+					}
+				]
+			},
+			{
+				"matcher": "compact",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "if [ ! -f \"$CLAUDE_PROJECT_DIR/node_modules/@joshuafolkken/kit/package.json\" ]; then echo 'kit hooks inactive: run pnpm install, then reread CLAUDE.md' >&2; exit 0; fi; sh \"$CLAUDE_PROJECT_DIR/node_modules/@joshuafolkken/kit/scripts/hooks/run-hook.sh\" session-lang --compact",
+						"timeout": 10
+					}
+				]
+			}
+		],
+		"SubagentStart": [
+			{
+				"matcher": "",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "if [ ! -f \"$CLAUDE_PROJECT_DIR/node_modules/@joshuafolkken/kit/package.json\" ]; then echo 'kit hooks inactive: run pnpm install, then reread CLAUDE.md' >&2; exit 0; fi; sh \"$CLAUDE_PROJECT_DIR/node_modules/@joshuafolkken/kit/scripts/hooks/run-hook.sh\" audit-provision --subagent-start",
 						"timeout": 10
 					}
 				]
@@ -96,7 +146,7 @@
 		],
 		"PreToolUse": [
 			{
-				"matcher": "Bash|Edit|Read|Write|AskUserQuestion|Agent|Task|Glob|Grep|WebFetch",
+				"matcher": "Bash|Edit|Read|Write|Agent|Task|Glob|Grep|WebFetch|TaskStop",
 				"hooks": [
 					{
 						"type": "command",
@@ -116,6 +166,16 @@
 						"timeout": 90
 					}
 				]
+			},
+			{
+				"matcher": "Agent|Task",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "if [ ! -f \"$CLAUDE_PROJECT_DIR/node_modules/@joshuafolkken/kit/package.json\" ]; then echo 'kit hooks inactive: run pnpm install, then reread CLAUDE.md' >&2; exit 0; fi; sh \"$CLAUDE_PROJECT_DIR/node_modules/@joshuafolkken/kit/scripts/hooks/run-hook.sh\" subagent-model-notice",
+						"timeout": 10
+					}
+				]
 			}
 		],
 		"Stop": [
@@ -125,6 +185,18 @@
 					{
 						"type": "command",
 						"command": "if [ ! -f \"$CLAUDE_PROJECT_DIR/node_modules/@joshuafolkken/kit/package.json\" ]; then echo 'kit hooks inactive: run pnpm install, then reread CLAUDE.md' >&2; exit 0; fi; sh \"$CLAUDE_PROJECT_DIR/node_modules/@joshuafolkken/kit/scripts/hooks/run-hook.sh\" stop-guard",
+						"timeout": 20
+					}
+				]
+			}
+		],
+		"SubagentStop": [
+			{
+				"matcher": "",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "if [ ! -f \"$CLAUDE_PROJECT_DIR/node_modules/@joshuafolkken/kit/package.json\" ]; then echo 'kit hooks inactive: run pnpm install, then reread CLAUDE.md' >&2; exit 0; fi; sh \"$CLAUDE_PROJECT_DIR/node_modules/@joshuafolkken/kit/scripts/hooks/run-hook.sh\" subagent-stop",
 						"timeout": 20
 					}
 				]

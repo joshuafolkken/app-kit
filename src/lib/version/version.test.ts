@@ -1,5 +1,4 @@
 import { existsSync, readFileSync } from 'node:fs'
-import path from 'node:path'
 import { KIT_PACKAGE_NAME, type UpstreamHookContext } from '@joshuafolkken/kit/version'
 import { cloudflare_orchestrate } from '#cloudflare/orchestrate.js'
 import { describe, expect, it } from 'vitest'
@@ -38,28 +37,17 @@ describe('app version commands', () => {
 		expect(config.self_directory).toBe(SELF_DIR)
 	})
 
-	it('derives the fix-gh-packages path to kit single published copy (kit#637)', () => {
-		const config = app_version.build_config(SELF_DIR)
-
-		// kit >=1.4.0 always targets its own shipped script — app-kit publishes no scripts/, so a
-		// package-name-derived path would point at a file that does not exist (kit#622 / kit#637).
-		// Pinned as "kit's own copy, and the file is really there" rather than kit's directory
-		// layout: the script moved into scripts/gh/ in kit 1.767.0, which broke a spelled-out layout
-		// while the property that literal stood for still held. Existence is the regression itself —
-		// an ERR_MODULE_NOT_FOUND path is what kit#622 shipped — so it is the honest assertion.
-		const resolved = path.join(process.cwd(), config.fix_gh_packages_path)
-
-		expect(config.fix_gh_packages_path).toContain(`${NODE_MODULES}/${KIT_PACKAGE_NAME}/`)
-		expect(existsSync(resolved)).toBe(true)
-	})
-
 	it('runs the shipped kit repair script during prepare', () => {
 		const manifest = JSON.parse(readFileSync('package.json', 'utf8')) as {
 			scripts: Record<string, string>
 		}
-		const config = app_version.build_config(SELF_DIR)
+		// Pinned as "kit's own copy, and the file is really there" rather than kit's directory
+		// layout: the script moved into scripts/gh/ in kit 1.767.0. Existence is the regression
+		// itself — an ERR_MODULE_NOT_FOUND path is what kit#622 shipped.
+		const script_path = manifest.scripts['prepare:gh-packages']?.split(' ').at(-1) ?? ''
 
-		expect(manifest.scripts['prepare:gh-packages']).toContain(config.fix_gh_packages_path)
+		expect(script_path).toContain(`${NODE_MODULES}/${KIT_PACKAGE_NAME}/`)
+		expect(existsSync(script_path)).toBe(true)
 	})
 
 	it('includes the kit upstream in the version chain', () => {

@@ -50,7 +50,7 @@ const TSCONFIG_PRESET = './tsconfig/sveltekit.json'
 const ROOT_TSCONFIG = 'tsconfig.json'
 const SECURITY_E2E_SUBPATH = './security/e2e'
 // One built file behind two conditions — see the #132 note on the test below.
-const SECURITY_E2E_MODULE = './dist/security/e2e.js'
+const SECURITY_E2E_MODULE = './dist/src/security/e2e.js'
 const VSCODE_SETTINGS = '.vscode/settings.json'
 // VSCode setting keys are dotted, so they are read through an index rather than a declared
 // interface — a `files.associations` property would trip the snake_case/camelCase naming rule.
@@ -97,7 +97,7 @@ describe('SvelteKit config preset exports', () => {
 	// package-manifest.test.ts (it resolves the specifier through Node); this pins the map shape.
 	it('exposes the security-headers E2E assertions the seeded spec imports', () => {
 		expect(load_manifest().exports[SECURITY_E2E_SUBPATH]).toMatchObject({
-			types: './dist/security/e2e.d.ts',
+			types: './dist/types/security/e2e.d.ts',
 			svelte: SECURITY_E2E_MODULE,
 			default: SECURITY_E2E_MODULE,
 		})

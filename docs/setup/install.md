@@ -4,11 +4,11 @@ The detailed version of the [Quick start](../../README.md#quick-start). app-kit 
 
 ## 1. Choose the registry
 
-Every release of app-kit is published to both [public npm](https://www.npmjs.com/package/@joshuafolkken/app-kit) and GitHub Packages, with the same version on each.
+Releases of app-kit are published to [public npm](https://www.npmjs.com/package/@joshuafolkken/app-kit) only. GitHub Packages keeps the versions already there and receives no new ones.
 
 **New users: nothing to set up.** With no `@joshuafolkken:registry` mapping anywhere, pnpm installs app-kit and kit from public npm without a token. Check it with `pnpm config get "@joshuafolkken:registry"`: `undefined` means public npm.
 
-**Existing users: GitHub Packages keeps working.** A machine or project that already routes the `@joshuafolkken` scope to GitHub Packages continues to install from there, and needs the token described below. To move such a project to public npm, see [Move an existing project to public npm](#move-an-existing-project-to-public-npm).
+**Existing GitHub Packages users: move to public npm to get new releases.** A machine or project that already routes the `@joshuafolkken` scope to GitHub Packages can still install the versions published there, with the token described below, but newer versions never arrive. See [Move an existing project to public npm](#move-an-existing-project-to-public-npm).
 
 ### Authenticate to GitHub Packages
 

@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { appendFileSync } from 'node:fs'
+import { appendFileSync, realpathSync } from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 // Native Node resolves the distributed source directly, without TypeScript's extension rewriting.
@@ -98,6 +98,16 @@ function main(): void {
 	process.stdout.write(output)
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main()
+// Self-contained: consumers copy this file without `cli-entry.ts`, so it resolves a symlinked
+// `argv[1]` itself (joshuafolkken/kit#9941); a path that does not exist stays as given.
+function real_path(file: string): string {
+	try {
+		return realpathSync(file)
+	} catch {
+		return file
+	}
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(real_path(process.argv[1])).href) main()
 
 export { classify }

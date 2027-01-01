@@ -164,7 +164,7 @@ function csp_problems(response: HeaderSource | null): Array<string> {
 async function watch_violations(page: ViolationPage): Promise<Array<string>> {
 	const violations: Array<string> = []
 
-	await page.exposeFunction(VIOLATION_BRIDGE, (detail: string) => {
+	await page.exposeFunction(VIOLATION_BRIDGE, (detail) => {
 		violations.push(detail)
 	})
 

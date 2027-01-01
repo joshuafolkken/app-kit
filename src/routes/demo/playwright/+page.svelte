@@ -21,5 +21,7 @@
 <button
 	data-testid="counter"
 	data-hydrated={is_hydrated ? 'true' : undefined}
-	onclick={() => (count += 1)}>count is {count}</button
+	onclick={() => (count += 1)}
 >
+	count is {count}
+</button>

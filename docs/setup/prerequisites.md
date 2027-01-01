@@ -1,6 +1,6 @@
 # Install the prerequisites
 
-The tools the [Quick start](../../README.md#quick-start) needs: **Node.js 22.22.0 or later**, **pnpm**, **a POSIX shell**, the **gh CLI** and **a running Docker daemon**. Then continue with [Install app-kit](./install.md).
+The tools the [Quick start](../../README.md#quick-start) needs: **Node.js 22.22.0 or later**, **pnpm**, **a POSIX shell**, the **gh CLI** and **a running Docker daemon**. Then continue with [Install app-kit](./install.md). Working on the app-kit repository itself needs a newer Node.js, `^24.22.0 || >=26.9.0`, because its build tool `@sveltejs/package` 4 requires it.
 
 ## 1. Check what you have
 
