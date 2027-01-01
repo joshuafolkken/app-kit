@@ -68,6 +68,7 @@ e2e/.auth/chrome-profile/
 .pnpm-store
 .eslintcache.edit
 .eslintcache.related
+.eslintcache.related-fix
 .tsbuildinfo
 .cspellcache
 .time-history.jsonl
