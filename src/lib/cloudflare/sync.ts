@@ -5,6 +5,7 @@ import { app_check } from '#check/check.js'
 import { baseline } from '#dast/baseline.js'
 import { scan_config } from '#dast/scan-config.js'
 import { config_patch } from './config-patch.js'
+import { cloudflare_gitignore } from './gitignore.js'
 import { k6_scenarios } from './k6-scenarios.js'
 import { managed_scripts, type ManagedScripts } from './managed-scripts.js'
 import { patch_file, type ContentPatcher } from './patch-file.js'
@@ -70,6 +71,13 @@ interface OverlayChange {
 	// Present only on the manifest change, and only when the overlay added a dependency the
 	// lockfile does not hold yet — what tells the caller an install is owed (#282).
 	dependencies?: ReadonlyArray<string>
+	// Present only when the project needs a dependency app-kit names no range for: the install
+	// step hands these specifiers to `pnpm add`, so the project's own resolution picks the range
+	// (#291).
+	additions?: ReadonlyArray<string>
+	// Present only when a dependency left package.json: the lockfile still holds it, so an install
+	// is owed even when nothing was added (#291).
+	removals?: ReadonlyArray<string>
 }
 
 // Files app-kit seeds once, then the consumer owns. These are heavily customized
@@ -410,8 +418,9 @@ function summarize(changes: ReadonlyArray<OverlayChange>): string {
 }
 
 // Idempotent, non-destructive overlay: merge app-kit's Cloudflare lifecycle scripts into
-// package.json, seed the app-shell + wrangler files when absent, and reconcile the SvelteKit
-// lines app-kit owns in the layered cspell / tsconfig / lefthook configs. Re-running an already-overlaid
+// package.json, seed the app-shell + wrangler files when absent, reconcile the SvelteKit lines
+// app-kit owns in the layered cspell / tsconfig / lefthook configs, and keep what its scripts
+// generate out of the checks through `.gitignore`. Re-running an already-overlaid
 // project changes nothing. Touches only app-kit-owned files and the app-kit-owned `*/sveltekit`
 // config lines — never kit's base lines. `source` is app-kit's package root (holds the canonical
 // package.json + templates/); `target` is the consumer project.
@@ -428,7 +437,7 @@ function apply_overlay(target: string, source: string): Array<OverlayChange> {
 		changes.push(copy_managed_file(entry, target, source))
 	}
 
-	changes.push(...config_patch.patch_configs(target))
+	changes.push(...config_patch.patch_configs(target), cloudflare_gitignore.sync_gitignore(target))
 
 	return changes
 }
