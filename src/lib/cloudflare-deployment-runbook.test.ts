@@ -12,6 +12,11 @@ const INITIAL_SETUP_HEADING = '\n## Initial setup (a person)\n'
 const BRANCH_SWITCH_HEADING = '\n## Switching the production branch (a person)\n'
 const RELEASE_PUSH = /git push origin (\S+)/u
 const PRODUCTION_BRANCH_ROW = /^\| Production branch \| `([^`]+)`/mu
+const RELEASE_CONFIRMED_HEADING = '\n## Confirmed on 2027-01-02\n'
+const ASSUMPTIONS_HEADING = '\n## Assumptions not yet confirmed\n'
+const SECTION_START = '\n## '
+const BRANCH_CONTROL = 'Branch control'
+const NO_RELEASE_YET = /no release has reached|As of 2026-11-16, `production` predates/u
 
 interface PackageJson {
 	devEngines: { packageManager: { onFail: string } }
@@ -44,6 +49,12 @@ function custom_domains(config: WranglerConfig): Array<string> {
 
 function quoted_on_fail(runbook: string): Array<string> {
 	return [...runbook.matchAll(ON_FAIL)].map((match) => match[1] ?? '')
+}
+
+function section_of(runbook: string, heading: string): string {
+	const body = runbook.split(heading)[1] ?? ''
+
+	return body.split(SECTION_START)[0] ?? ''
 }
 
 // The runbook is what a person follows to rebuild the Cloudflare side; a Worker or domain
@@ -107,5 +118,20 @@ describe('Cloudflare deployment runbook production branch', () => {
 
 		expect(released).toBeDefined()
 		expect(PRODUCTION_BRANCH_ROW.exec(runbook)?.[1]).toBe(released)
+	})
+
+	// #324: v0.136.0 deployed from `production`, but the runbook still said no release had.
+	it('does not say that no release has reached the production branch', () => {
+		expect(runbook).not.toMatch(NO_RELEASE_YET)
+	})
+
+	// #324: the person confirmed the field and its value, not the menu path that leads to it.
+	it('confirms the production branch field and keeps its menu path an assumption', () => {
+		const confirmed = section_of(runbook, RELEASE_CONFIRMED_HEADING)
+		const assumptions = section_of(runbook, ASSUMPTIONS_HEADING)
+
+		expect(confirmed).toContain('the field is named `Production branch`')
+		expect(confirmed).not.toContain(BRANCH_CONTROL)
+		expect(assumptions).toContain(BRANCH_CONTROL)
 	})
 })
