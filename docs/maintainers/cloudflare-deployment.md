@@ -15,7 +15,7 @@ For app-kit maintainers: how the app-kit site reaches Cloudflare Workers, and ho
 A person does the Cloudflare side in two parts, at different times. Both need account permissions, so a run never does them.
 
 1. **[Initial setup](#initial-setup-a-person)** — once: create the Worker and get a first successful deploy. The site is published from `main`.
-2. **[Switching the production branch](#switching-the-production-branch-a-person)** — publish from `production` instead of `main`. Done on 2026-11-16; no release has reached `production` since ([#317](https://github.com/joshuafolkken/app-kit/issues/317)).
+2. **[Switching the production branch](#switching-the-production-branch-a-person)** — publish from `production` instead of `main`. Done on 2026-11-16; the first release after it, v0.136.0, deployed on 2027-01-02 ([confirmed](#confirmed-on-2027-01-02)).
 
 A run checks the result from what the person records on the Issue ([Verification](#verification-a-run)).
 
@@ -27,7 +27,7 @@ A person set up Workers Builds from this file on 2026-11-16 and checked the resu
 - **Build authentication** — the install needs no token. With no token variable set, the build installed `@joshuafolkken/kit@1.3143.0` from public npm and went on to `Executing user build command: pnpm run build`. **Settings → Build → Variables and secrets** holds no token variable.
 - **Production branch** — the creation screen has no branch field; the Worker's first build deployed the default branch, `main`. The person then switched the production branch to `production`.
 - **Other branches run the preview command** — after the switch every branch but the production branch, `main` included, runs `pnpm exec wrangler preview`. The build of `main` at `2fd1e9d` logged `Executing user deploy command: pnpm exec wrangler preview` and `Preview: main (updated)`, updating `https://main-app-kit.joshuafolkken.workers.dev`; production did not change. A green `Workers Builds: app-kit` check on such a commit is a preview's success, not a production deploy's; its build link runs under `…/app-kit/production/previews/<branch>/builds/…`.
-- **Custom Domain** — the first successful deploy attached `app-kit.joshuafolkken.com` without a dashboard step. Log: `app-kit.joshuafolkken.com (custom domain)`. The site renders at `https://app-kit.joshuafolkken.com/` — checked on version `4ae2bc61`, built from `main` before the switch. It does not hold [#318](https://github.com/joshuafolkken/app-kit/pull/318) or anything merged later.
+- **Custom Domain** — the first successful deploy attached `app-kit.joshuafolkken.com` without a dashboard step. Log: `app-kit.joshuafolkken.com (custom domain)`. The site rendered at `https://app-kit.joshuafolkken.com/` on version `4ae2bc61`, built from `main` before the switch; a deploy from `production` has [since replaced it](#confirmed-on-2027-01-02).
 - **Logs** — **Observability → Logs** showed no error caused by the deploy.
 - **Preview command** — the preview build runs `pnpm exec wrangler preview` (an open beta command in wrangler 4.162.0), which needs a `previews` block in `wrangler.jsonc`. Without one it stops with `Your Wrangler configuration is missing a previews block`; the error text says an empty block is enough, so `wrangler.jsonc` carries `"previews": {}`.
 - **Preview comment** — on a pull request ([#318](https://github.com/joshuafolkken/app-kit/pull/318)) the `cloudflare-workers-and-pages` bot comments with the build result and two URLs: the branch preview `https://<branch>-app-kit.joshuafolkken.workers.dev` and the version preview `https://<id>-app-kit.joshuafolkken.workers.dev`. Each push to the branch updates the comment.
@@ -35,12 +35,21 @@ A person set up Workers Builds from this file on 2026-11-16 and checked the resu
 - **Deployments** — **Deployments** shows no commit SHA. Each row has an 8-character version ID (`4ae2bc61` was active on 2026-11-16), the commit message, the source (`Build` or `Dashboard`), the branch and the age. Match a deployment to a build by branch, time and the build link.
 - **Worker tabs** — **app-kit** has the tabs **Overview**, **Metrics**, **Deployments**, **Observability**, **Issues**, **Domains**, **Access** and **Settings**.
 
+## Confirmed on 2027-01-02
+
+v0.136.0 was the first release to reach `production` after the switch. The GitHub checks and a person confirmed these ([#317](https://github.com/joshuafolkken/app-kit/issues/317)):
+
+- **Production branch setting** — the field is named `Production branch` and its value is `production`.
+- **Release deploy** — the `production` head `3ff4d3bb` (v0.136.0) has a green `Workers Builds: app-kit` check whose build link has no `previews/` segment. The active deployment on **Deployments** is on branch `production`, from about 1:33–1:34 on 2027-01-02 (Japan time).
+- **Site** — `https://app-kit.joshuafolkken.com/` renders with no console error, and **Observability → Logs** shows no error caused by the deploy.
+- **`main` stays a preview** — the push of `5b3b4ca3` to `main` built under `previews/main/`; production did not change.
+
 ## Assumptions not yet confirmed
 
-These have not been checked on this account. Whoever checks one moves it to [Confirmed](#confirmed-on-2026-11-16).
+These have not been checked on this account. Whoever checks one moves it to a **Confirmed** section named for the date of the check.
 
 - **Menu paths** — **Settings → Build**, **Settings → Build → Connect** and **Settings → Domains & Routes** are written from Cloudflare's documentation. Domains also appear as the [**Domains** tab](#confirmed-on-2026-11-16); whether **Settings** has the same entry was not checked.
-- **Production branch setting** — the person switched the branch on 2026-11-16, but the screen and field were not recorded. [Switching the production branch](#switching-the-production-branch-a-person) assumes **app-kit → Settings → Build → Branch control**.
+- **Path to the production branch setting** — the field and its value are [confirmed](#confirmed-on-2027-01-02), but the screen that holds it was not recorded. [Switching the production branch](#switching-the-production-branch-a-person) assumes **app-kit → Settings → Build → Branch control**.
 - **API token** — the creation screen selected a token named `app-kit build token`. How it was created, and whether the screen offers one by default, was not checked.
 
 ## Build authentication
@@ -76,10 +85,10 @@ Prerequisites: admin access to the Cloudflare account that holds the `joshuafolk
 
 ## Switching the production branch (a person)
 
-Do this when a release is ready to publish. Until then the site is published from `main`. The screen and field names here are [assumptions](#assumptions-not-yet-confirmed) until [#317](https://github.com/joshuafolkken/app-kit/issues/317) confirms them.
+Do this when a release is ready to publish. Until then the site is published from `main`. The field name and the resulting deploy are [confirmed](#confirmed-on-2027-01-02); the menu path in step 1 is an [assumption](#assumptions-not-yet-confirmed).
 
-1. **Switch the branch.** **app-kit → Settings → Build → Branch control**: set the production branch to `production`. From then on a `main` push runs the preview command and updates the `main` preview, not the site ([confirmed](#confirmed-on-2026-11-16)); the site keeps the last version deployed from `main`.
-2. **Wait for a release.** Do not start a build by hand until a release reaches `production`. As of 2026-11-16, `production` predates the move to public npm ([#306](https://github.com/joshuafolkken/app-kit/issues/306) / [#307](https://github.com/joshuafolkken/app-kit/issues/307)): its `.npmrc` installs `@joshuafolkken` from GitHub Packages, so a build of it fails at install. The next release tag deploys on its own.
+1. **Switch the branch.** **app-kit → Settings → Build → Branch control**: set `Production branch` to `production`. From then on a `main` push runs the preview command and updates the `main` preview, not the site ([confirmed](#confirmed-on-2026-11-16)); the site keeps the last version deployed from `main` until a release reaches `production`.
+2. **Wait for a release.** The next release tag moves `production` and deploys on its own ([confirmed](#confirmed-on-2027-01-02)); no build by hand is needed.
 3. **Check the deploy.** The `production` head has a green `Workers Builds: app-kit` check whose build link has no `previews/` segment, the active deployment on **Deployments** is a `Build` row on branch `production` from the time of that build, and `https://app-kit.joshuafolkken.com/` renders.
 4. **Record the result** on the Issue — see [What to record](#what-to-record).
 
@@ -101,18 +110,18 @@ The run reads what GitHub shows and what the person recorded. It cannot open the
 
 - **Preview** — the pull request has a `Workers Builds: app-kit` check and the Cloudflare bot comment with the build result and the branch and version preview URLs. A person opens the branch preview URL while the pull request is open and checks the site renders.
 - **Production** — the production branch head has a green `Workers Builds: app-kit` check; a green check on any other branch is only a preview. A person matches the active deployment on **Deployments** to that build by branch and time, opens `https://app-kit.joshuafolkken.com/` and checks the site renders and the response carries the security headers ([security-headers.md](../security-headers.md)).
-- **Finish** — move each checked assumption to [Confirmed](#confirmed-on-2026-11-16).
+- **Finish** — move each checked [assumption](#assumptions-not-yet-confirmed) to a **Confirmed** section named for the date of the check.
 
 ## When it fails
 
-| Symptom                                    | Where to look                                                                                                                                                                                                      |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Build or deploy fails                      | **app-kit → Deployments → View build** (build log); the Cloudflare bot comment on the pull request                                                                                                                 |
-| Deploy fails with `EBADDEVENGINES`         | The deploy command is still the default `npx wrangler deploy`; set `pnpm exec wrangler deploy` (step 2)                                                                                                            |
-| Preview fails: missing a `previews` block  | `wrangler.jsonc` lost its `"previews": {}` — [Preview command](#confirmed-on-2026-11-16)                                                                                                                           |
-| Install fails on pnpm or Node version      | The build log's install step — see [Build image](#confirmed-on-2026-11-16)                                                                                                                                         |
-| Install fails with 401 / 403               | A leftover GitHub Packages route — [Build authentication](#build-authentication); a `production` commit from before the move — [Switching the production branch](#switching-the-production-branch-a-person) step 2 |
-| A merge to `main` does not change the site | Expected once the production branch is `production`: the build log reads `Executing user deploy command: pnpm exec wrangler preview` — [Other branches run the preview command](#confirmed-on-2026-11-16)          |
-| Domain does not attach or does not resolve | **Settings → Domains & Routes**; **joshuafolkken.com → DNS → Records**                                                                                                                                             |
-| Site deploys but errors at runtime         | **app-kit → Observability → Logs** (logs and traces are on in `wrangler.jsonc`)                                                                                                                                    |
-| Release tag does not reach `production`    | The `production.yml` run under the repository's **Actions** tab                                                                                                                                                    |
+| Symptom                                    | Where to look                                                                                                                                                                                                                  |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Build or deploy fails                      | **app-kit → Deployments → View build** (build log); the Cloudflare bot comment on the pull request                                                                                                                             |
+| Deploy fails with `EBADDEVENGINES`         | The deploy command is still the default `npx wrangler deploy`; set `pnpm exec wrangler deploy` (step 2)                                                                                                                        |
+| Preview fails: missing a `previews` block  | `wrangler.jsonc` lost its `"previews": {}` — [Preview command](#confirmed-on-2026-11-16)                                                                                                                                       |
+| Install fails on pnpm or Node version      | The build log's install step — see [Build image](#confirmed-on-2026-11-16)                                                                                                                                                     |
+| Install fails with 401 / 403               | A leftover GitHub Packages route — [Build authentication](#build-authentication); a commit from before the move to public npm ([#307](https://github.com/joshuafolkken/app-kit/issues/307)), whose `.npmrc` still points there |
+| A merge to `main` does not change the site | Expected once the production branch is `production`: the build log reads `Executing user deploy command: pnpm exec wrangler preview` — [Other branches run the preview command](#confirmed-on-2026-11-16)                      |
+| Domain does not attach or does not resolve | **Settings → Domains & Routes**; **joshuafolkken.com → DNS → Records**                                                                                                                                                         |
+| Site deploys but errors at runtime         | **app-kit → Observability → Logs** (logs and traces are on in `wrangler.jsonc`)                                                                                                                                                |
+| Release tag does not reach `production`    | The `production.yml` run under the repository's **Actions** tab                                                                                                                                                                |
