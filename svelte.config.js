@@ -1,4 +1,5 @@
 import adapter from '@sveltejs/adapter-cloudflare'
+import package_json from './package.json' with { type: 'json' }
 import { security_csp } from './src/lib/security/csp.ts'
 
 /** @type {import('@sveltejs/kit').Config} */
@@ -24,6 +25,10 @@ const config = {
 		// The policy and the reasoning behind each directive: src/lib/security/csp.ts. Read from the
 		// source file, since this config loads before anything is built.
 		csp: security_csp.POLICY,
+
+		// The released version instead of SvelteKit's default build timestamp, so `/_app/version.json`
+		// and the footer (`version` from `$app/environment`) both tell which release is running.
+		version: { name: package_json.version },
 	},
 }
 
