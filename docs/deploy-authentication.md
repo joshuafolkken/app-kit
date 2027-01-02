@@ -19,7 +19,7 @@ A deploy builder has no `~/.npmrc`, so the user-level setup in [install.md](./se
 
 With both set, the credential is expanded and the build authenticates. With only the line present, pnpm prints `[WARN] Ignored project-level auth setting …` on every command and sends no authorization header; setting the variable removes the warning as well.
 
-The line is safe to keep either way — it holds a variable name, never a token — and GitHub Actions is unaffected, since `actions/setup-node` writes its own npmrc.
+The line is safe to keep either way — it holds a variable name, never a token. It does not authenticate GitHub Actions: the distributed `dast.yml` and `load.yml` carry no GitHub Packages credential and expect public npm ([install.md → Move an existing project to public npm](./setup/install.md#move-an-existing-project-to-public-npm)).
 
 ## After moving to public npm
 

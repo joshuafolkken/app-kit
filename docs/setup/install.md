@@ -32,6 +32,8 @@ A deploy builder that installs from GitHub Packages has no `~/.npmrc`, so it nee
 
 kit's `josh registry:migrate` does the move. app-kit adds no command of its own; `josh-app sync` only tidies up after it.
 
+> **Migrate before you sync.** The `dast.yml` and `load.yml` workflows that `josh-app sync` copies install from public npm and carry no GitHub Packages registry, token or `packages: read` permission. In a project that still installs any package from GitHub Packages, expect their install step to fail authentication after the sync.
+
 1. **Migrate.** From the project root, on a clean working tree:
 
    ```bash

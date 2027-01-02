@@ -13,6 +13,14 @@ const CHECKED_INSTALLER = 'sha256sum -c -'
 const LEGACY_SETUP = 'setup-ci'
 // The action pins the installer in its own step; a workflow-level copy is read by no step and drifts.
 const INSTALLER_PIN = 'SAFE_CHAIN_INSTALLER_VERSION'
+// Releases go to public npm only, and sync copies both files over a consumer's own edits (#329).
+const GITHUB_PACKAGES_SETTINGS = [
+	'npm.pkg.github.com',
+	'registry-url:',
+	'packages: read',
+	'node-auth-token',
+	'NODE_AUTH_TOKEN',
+]
 
 function read_workflow(file: string): string {
 	return readFileSync(file, 'utf8')
@@ -45,5 +53,9 @@ describe.each(APP_KIT_WORKFLOWS)('safe-chain setup in %s', (file) => {
 
 	it('no longer calls the legacy setup-ci shim installer', () => {
 		expect(content).not.toContain(LEGACY_SETUP)
+	})
+
+	it.each(GITHUB_PACKAGES_SETTINGS)('installs from public npm without %s', (setting) => {
+		expect(content).not.toContain(setting)
 	})
 })
