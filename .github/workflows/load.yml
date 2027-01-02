@@ -36,7 +36,6 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-      packages: read
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -45,16 +44,12 @@ jobs:
 
       - name: Setup Node.js
         uses: ./.github/actions/setup-node
-        with:
-          registry-url: 'https://npm.pkg.github.com'
 
       # kit's shared action, which `josh sync` writes beside ci.yml: the pnpm version, the store
       # cache, the hash-verified safe-chain installer (app-kit#232) and the install, on the same path
       # ci.yml runs (joshuafolkken/kit#3095). workflow-safe-chain.test.ts keeps this file on it.
       - name: Setup pnpm and install dependencies
         uses: ./.github/actions/setup-pnpm
-        with:
-          node-auth-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Prepare
         run: pnpm prepare

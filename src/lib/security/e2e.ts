@@ -59,6 +59,9 @@ declare global {
 	var app_kit_report_csp_violation: (detail: string) => void
 }
 
+// eslint-disable-next-line unicorn/no-null -- page.goto resolves to Response | null
+type NavigationResponse = HeaderSource | null
+
 const CSP_HEADER = 'content-security-policy'
 const SCRIPT_SRC = 'script-src'
 const STYLE_SRC = 'style-src'
@@ -139,7 +142,7 @@ function style_source_problems(csp: string): Array<string> {
  * site-specific Content-Security-Policy) under the same assertion, which the baseline never covered.
  */
 function baseline_problems(
-	response: HeaderSource | null,
+	response: NavigationResponse,
 	extra: ReadonlyArray<readonly [string, string]> = [],
 ): Array<string> {
 	if (response === null) return [NO_RESPONSE]
@@ -148,7 +151,7 @@ function baseline_problems(
 }
 
 /** Every way the served policy departs from the nonce-based one `kit.csp` emits. */
-function csp_problems(response: HeaderSource | null): Array<string> {
+function csp_problems(response: NavigationResponse): Array<string> {
 	if (response === null) return [NO_RESPONSE]
 
 	const csp = response.headers()[CSP_HEADER] ?? ''

@@ -145,7 +145,7 @@ async function run_dast(): Promise<void> {
 // interpret, so it is run intentionally rather than gating every push (app-kit#95).
 async function execute_load(scenario: string | undefined): Promise<void> {
 	try {
-		const status = await app_load.run_load(process.cwd(), scenario)
+		const status = await app_load.run_load(process.cwd(), { scenario })
 
 		console.info(app_load.describe_result(status))
 		exit_on_failure(status)

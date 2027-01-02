@@ -109,9 +109,7 @@ describe('josh-app load — prerequisites', () => {
 	it('fails loudly and skips build + boot when k6 is not installed', async () => {
 		const { state, deps } = make_harness({ k6_missing: true })
 
-		await expect(app_load.run_load(CWD, app_load.SCENARIO_FILE, deps)).rejects.toThrow(
-			K6_MISSING_PATTERN,
-		)
+		await expect(app_load.run_load(CWD, { deps })).rejects.toThrow(K6_MISSING_PATTERN)
 		expect(state.pnpm_argv).toHaveLength(0)
 		expect(state.boots).toBe(0)
 	})
@@ -119,15 +117,13 @@ describe('josh-app load — prerequisites', () => {
 	it('raises a typed environment error so the CLI reports it without a stack trace', async () => {
 		const { deps } = make_harness({ k6_missing: true })
 
-		await expect(app_load.run_load(CWD, app_load.SCENARIO_FILE, deps)).rejects.toBeInstanceOf(
-			EnvironmentError,
-		)
+		await expect(app_load.run_load(CWD, { deps })).rejects.toBeInstanceOf(EnvironmentError)
 	})
 
 	it('fails loudly, naming the missing scenario, and skips build + boot', async () => {
 		const { state, deps } = make_harness({ has_scenario: false })
 
-		const failure = app_load.run_load(CWD, STRESS_SCENARIO, deps)
+		const failure = app_load.run_load(CWD, { scenario: STRESS_SCENARIO, deps })
 
 		await expect(failure).rejects.toThrow(SCENARIO_MISSING_PATTERN)
 		// The error names the scenario that was actually requested, not just the default.
@@ -141,7 +137,7 @@ describe('josh-app load — run pipeline', () => {
 	it('returns the build status and never boots the preview when the build fails', async () => {
 		const { state, deps } = make_harness({ build_status: BUILD_FAILURE })
 
-		expect(await app_load.run_load(CWD, app_load.SCENARIO_FILE, deps)).toBe(BUILD_FAILURE)
+		expect(await app_load.run_load(CWD, { deps })).toBe(BUILD_FAILURE)
 		expect(state.boots).toBe(0)
 		expect(run_argv(state)).toHaveLength(0)
 	})
@@ -149,7 +145,7 @@ describe('josh-app load — run pipeline', () => {
 	it('runs the default seeded scenario when none is given', async () => {
 		const { state, deps } = make_harness()
 
-		expect(await app_load.run_load(CWD, undefined, deps)).toBe(SUCCESS)
+		expect(await app_load.run_load(CWD, { deps })).toBe(SUCCESS)
 		expect(state.boots).toBe(1)
 		expect(state.stops).toBe(1)
 		expect(run_argv(state)).toEqual([
@@ -163,12 +159,12 @@ describe('josh-app load — run pipeline', () => {
 	it('runs the scenario it is handed (e.g. the stress variant)', async () => {
 		const { state, deps } = make_harness()
 
-		expect(await app_load.run_load(CWD, STRESS_SCENARIO, deps)).toBe(SUCCESS)
+		expect(await app_load.run_load(CWD, { scenario: STRESS_SCENARIO, deps })).toBe(SUCCESS)
 		expect(run_argv(state)).toContain(STRESS_SCENARIO)
 	})
 
 	it('exposes the stress scenario path the load:stress command runs', () => {
-		// `josh-app load:stress` is `run_load(cwd, STRESS_SCENARIO_FILE)`; the test above proves
+		// `josh-app load:stress` is `run_load(cwd, { scenario: STRESS_SCENARIO_FILE })`; the test above proves
 		// run_load honours whatever path it is handed, so pinning the constant covers the command.
 		expect(app_load.STRESS_SCENARIO_FILE).toBe(STRESS_SCENARIO)
 	})
@@ -176,7 +172,7 @@ describe('josh-app load — run pipeline', () => {
 	it('tears the preview down even when k6 exits non-zero (a threshold failure)', async () => {
 		const { state, deps } = make_harness({ run_status: K6_THRESHOLD_EXIT })
 
-		expect(await app_load.run_load(CWD, app_load.SCENARIO_FILE, deps)).toBe(K6_THRESHOLD_EXIT)
+		expect(await app_load.run_load(CWD, { deps })).toBe(K6_THRESHOLD_EXIT)
 		expect(state.stops).toBe(1)
 	})
 })
@@ -191,7 +187,7 @@ describe('josh-app load — preview port', () => {
 	it('boots and targets the historical 4173 when no seed is set', async () => {
 		const { state, deps } = make_harness()
 
-		await app_load.run_load(CWD, undefined, deps)
+		await app_load.run_load(CWD, { deps })
 
 		expect(state.preview_ports).toEqual([BASE_PREVIEW_PORT])
 		expect(run_argv(state)).toContain(target_environment(BASE_PREVIEW_PORT))
@@ -203,7 +199,7 @@ describe('josh-app load — preview port', () => {
 		seed.set(TEST_SEED)
 		const { state, deps } = make_harness()
 
-		await app_load.run_load(CWD, undefined, deps)
+		await app_load.run_load(CWD, { deps })
 
 		expect(state.preview_ports).toEqual([SEEDED_PREVIEW_PORT])
 		expect(run_argv(state)).toContain(target_environment(SEEDED_PREVIEW_PORT))

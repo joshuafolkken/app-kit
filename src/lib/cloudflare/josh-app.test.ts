@@ -11,6 +11,7 @@ const CLI_PATH = path.join(REPO_ROOT, 'scripts/josh-app.ts')
 const CONFIG_FILE = 'josh-app.config.json'
 const SCAN_OFF = '{ "verify": { "dast": false } }'
 const VITE_CONFIG = 'vite.config.ts'
+const CUSTOM_SCENARIO = 'k6/custom.js'
 // What `sv create` scaffolds, and what `josh-app init` switches to the Cloudflare adapter.
 const ADAPTER_AUTO = '@sveltejs/adapter-auto'
 const ADAPTER_STATIC = '@sveltejs/adapter-static'
@@ -67,6 +68,23 @@ describe('josh-app self-sync preflight', () => {
 	)
 })
 
+// Runs the CLI with the throwaway project directory as both cwd and PATH, so only the executables a
+// test writes there resolve, then removes the directory.
+function run_isolated_cli(
+	project_root: string,
+	args: ReadonlyArray<string>,
+): ReturnType<typeof spawnSync> {
+	try {
+		return spawnSync(process.execPath, ['--import', TSX_LOADER, CLI_PATH, ...args], {
+			cwd: project_root,
+			encoding: 'utf8',
+			env: { ...process.env, PATH: project_root },
+		})
+	} finally {
+		rmSync(project_root, { recursive: true, force: true })
+	}
+}
+
 // `adapter` is what the project's vite.config.ts imports; undefined is a project without one.
 function run_preflight(
 	config: string | undefined,
@@ -80,15 +98,7 @@ function run_preflight(
 		writeFileSync(path.join(project_root, VITE_CONFIG), `import adapter from '${adapter}'\n`)
 	}
 
-	try {
-		return spawnSync(process.execPath, ['--import', TSX_LOADER, CLI_PATH, 'start:preflight'], {
-			cwd: project_root,
-			encoding: 'utf8',
-			env: { ...process.env, PATH: project_root },
-		})
-	} finally {
-		rmSync(project_root, { recursive: true, force: true })
-	}
+	return run_isolated_cli(project_root, ['start:preflight'])
 }
 
 // What kit's `josh start` runs before its first step when its plan pushes (#283). The empty project
@@ -121,6 +131,25 @@ describe('josh-app start:preflight', () => {
 			expect(result.stderr).toContain('https://svelte.dev/docs/kit/adapter-cloudflare')
 		},
 	)
+})
+
+// A stub `k6` passes the install check, so the run stops at the missing scenario — before any build —
+// and the message names the scenario the CLI handed over.
+describe('josh-app load', () => {
+	it.each([
+		{ args: ['load', CUSTOM_SCENARIO], scenario: CUSTOM_SCENARIO },
+		{ args: ['load:stress'], scenario: 'k6/stress-test.js' },
+		{ args: ['load'], scenario: 'k6/load-test.js' },
+	])('runs $scenario for $args', ({ args, scenario }) => {
+		const project_root = mkdtempSync(path.join(tmpdir(), 'app-kit-load-'))
+
+		writeFileSync(path.join(project_root, 'k6'), '#!/bin/sh\nexit 0\n', { mode: 0o755 })
+
+		const result = run_isolated_cli(project_root, args)
+
+		expect(result.status).toBe(1)
+		expect(result.stderr).toContain(`could not find the k6 scenario at ${scenario}.`)
+	})
 })
 
 describe('josh-app command help', () => {

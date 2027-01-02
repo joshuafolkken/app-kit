@@ -1,4 +1,4 @@
-import { ESLint } from 'eslint'
+import { ESLint, type Linter } from 'eslint'
 import { expect, it } from 'vitest'
 
 const RESTRICTED_SYNTAX = 'no-restricted-syntax'
@@ -50,7 +50,7 @@ function svelte_component(script: string): string {
 	return `<script lang="ts">\n\t${script}\n</script>\n\n${LABEL_MARKUP}\n`
 }
 
-async function prefer_const_rule_ids(script: string): Promise<Array<string | null>> {
+async function prefer_const_rule_ids(script: string): Promise<Array<Linter.LintMessage['ruleId']>> {
 	const [result] = await eslint.lintText(svelte_component(script), { filePath: PROPS_GUARD_PATH })
 
 	return (result?.messages ?? [])

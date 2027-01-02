@@ -1,4 +1,4 @@
-import { spawn, type ChildProcessByStdio } from 'node:child_process'
+import { spawn, type ChildProcess } from 'node:child_process'
 import type { Readable } from 'node:stream'
 import { process_runner } from '#process/runner.js'
 import type { PreviewHandle } from './preview-handle.js'
@@ -16,9 +16,12 @@ const PREVIEW_SCRIPT = 'preview'
 const LISTEN_ALL_INTERFACES = '0.0.0.0'
 const PREVIEW_ARGV: ReadonlyArray<string> = ['run', PREVIEW_SCRIPT, '--ip', LISTEN_ALL_INTERFACES]
 
-// What `spawn` returns for this command's stdio shape (`['ignore', 'pipe', 'pipe']`): no stdin, both
-// output streams readable. Named because the capture helpers below need exactly that guarantee.
-type PipedChild = ChildProcessByStdio<null, Readable, Readable>
+// What `spawn` returns for this command's stdio shape (`['ignore', 'pipe', 'pipe']`): both output
+// streams readable. Named because the capture helpers below need exactly that guarantee.
+interface PipedChild extends ChildProcess {
+	stdout: Readable
+	stderr: Readable
+}
 
 // Captured rather than inherited. Two reasons: the server's routine shutdown emits
 // `[ELIFECYCLE] Command failed with exit code 143` (128 + SIGTERM) when the scan tears it down,
