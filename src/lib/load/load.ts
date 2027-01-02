@@ -45,6 +45,11 @@ interface LoadDependencies {
 	has_scenario: (cwd: string, scenario: string) => boolean
 }
 
+interface LoadOptions {
+	scenario?: string | undefined
+	deps?: LoadDependencies
+}
+
 function default_k6(argv: ReadonlyArray<string>, cwd: string): ReturnType<CommandRunner> {
 	return process_runner.run_command(k6.K6_BIN, argv, cwd)
 }
@@ -105,8 +110,7 @@ function describe_result(status: number): string {
 // (e.g. k6/stress-test.js) to run a different one. Returns k6's exit status (report-only → 0).
 async function run_load(
 	cwd: string,
-	scenario: string = SCENARIO_FILE,
-	deps: LoadDependencies = DEFAULT_DEPENDENCIES,
+	{ scenario = SCENARIO_FILE, deps = DEFAULT_DEPENDENCIES }: LoadOptions = {},
 ): Promise<number> {
 	assert_prerequisites(deps, cwd, scenario)
 

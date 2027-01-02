@@ -139,6 +139,7 @@ function style_source_problems(csp: string): Array<string> {
  * site-specific Content-Security-Policy) under the same assertion, which the baseline never covered.
  */
 function baseline_problems(
+	// eslint-disable-next-line unicorn/no-null -- page.goto resolves to Response | null
 	response: HeaderSource | null,
 	extra: ReadonlyArray<readonly [string, string]> = [],
 ): Array<string> {
@@ -148,6 +149,7 @@ function baseline_problems(
 }
 
 /** Every way the served policy departs from the nonce-based one `kit.csp` emits. */
+// eslint-disable-next-line unicorn/no-null -- page.goto resolves to Response | null
 function csp_problems(response: HeaderSource | null): Array<string> {
 	if (response === null) return [NO_RESPONSE]
 

@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process'
+import { spawnSync, type SpawnSyncReturns } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
@@ -38,7 +38,7 @@ const PUSH_PREFLIGHT_COMMAND = 'josh-app start:preflight'
 const SUCCESS_STATUS = 0
 
 interface SpawnOutcome {
-	status: number | null
+	status: SpawnSyncReturns<string>['status']
 	error: Error | undefined
 }
 
